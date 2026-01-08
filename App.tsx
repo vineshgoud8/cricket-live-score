@@ -12,6 +12,7 @@ import PlayerStatsModal from './components/PlayerStatsModal';
 import LoginPage from './components/LoginPage';
 import { MatchState, Team, Player } from './types';
 import { getPitchPrediction } from './services/geminiService';
+import { MatchService } from './services/matchService';
 
 const App: React.FC = () => {
   const [view, setView] = useState<'home' | 'mode-select' | 'team-entry' | 'recent' | 'fixing' | 'toss' | 'match' | 'summary' | 'login'>('home');
@@ -21,26 +22,36 @@ const App: React.FC = () => {
   const [userProfile, setUserProfile] = useState<{ name?: string, email?: string } | null>(null);
   const [recentMatches, setRecentMatches] = useState<MatchState[]>([]);
   const [savedTeams, setSavedTeams] = useState<any[]>([]);
+  const [isSyncing, setIsSyncing] = useState(false);
 
   useEffect(() => {
-    const savedM = localStorage.getItem('gully_matches');
-    if (savedM) setRecentMatches(JSON.parse(savedM));
+    const loadData = async () => {
+      const matches = await MatchService.getRecentMatches();
+      setRecentMatches(matches);
 
-    const savedT = localStorage.getItem('gully_teams');
-    if (savedT) setSavedTeams(JSON.parse(savedT));
+      const savedT = localStorage.getItem('gully_teams');
+      if (savedT) setSavedTeams(JSON.parse(savedT));
 
-    const auth = localStorage.getItem('gully_auth');
-    if (auth) {
-      setIsLoggedIn(true);
-      setUserProfile(JSON.parse(auth));
-    }
+      const auth = localStorage.getItem('gully_auth');
+      if (auth) {
+        setIsLoggedIn(true);
+        setUserProfile(JSON.parse(auth));
+      }
+    };
+    loadData();
   }, []);
+
+  const triggerSync = () => {
+    setIsSyncing(true);
+    setTimeout(() => setIsSyncing(false), 800);
+  };
 
   const handleLoginSuccess = (user: { name?: string, email?: string }) => {
     setIsLoggedIn(true);
     setUserProfile(user);
     localStorage.setItem('gully_auth', JSON.stringify(user));
     setView('home');
+    triggerSync();
   };
 
   const handleLogout = () => {
@@ -52,6 +63,7 @@ const App: React.FC = () => {
 
   const saveSingleTeamToStorage = (team: any) => {
     if (!team.name) return;
+    triggerSync();
     const existing = [...savedTeams];
     const idx = existing.findIndex(e => e.name.toLowerCase() === team.name.toLowerCase());
     
@@ -61,25 +73,21 @@ const App: React.FC = () => {
       existing.push({ ...team, lastUsed: Date.now() });
     }
     
-    // Sort by last used
     const sorted = existing.sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0)).slice(0, 20);
     setSavedTeams(sorted);
     localStorage.setItem('gully_teams', JSON.stringify(sorted));
   };
 
   const deleteTeamFromStorage = (teamName: string) => {
+    triggerSync();
     const filtered = savedTeams.filter(t => t.name !== teamName);
     setSavedTeams(filtered);
     localStorage.setItem('gully_teams', JSON.stringify(filtered));
   };
 
-  const saveTeamsToStorage = (teamA: any, teamB: any) => {
-    saveSingleTeamToStorage(teamA);
-    saveSingleTeamToStorage(teamB);
-  };
-
   const initMatchFixing = (data: { teamA: any, teamB: any }) => {
-    saveTeamsToStorage(data.teamA, data.teamB);
+    saveSingleTeamToStorage(data.teamA);
+    saveSingleTeamToStorage(data.teamB);
 
     const createTeam = (t: any): Team => ({
       name: t.name,
@@ -149,12 +157,13 @@ const App: React.FC = () => {
     setView('match');
   };
 
-  const handleMatchFinish = (finalState: MatchState) => {
+  const handleMatchFinish = async (finalState: MatchState) => {
     const stateWithEnd = { ...finalState, matchEndTime: Date.now() };
     setMatchState(stateWithEnd);
-    const newRecent = [stateWithEnd, ...recentMatches].slice(0, 10);
-    setRecentMatches(newRecent);
-    localStorage.setItem('gully_matches', JSON.stringify(newRecent));
+    triggerSync();
+    await MatchService.saveMatch(stateWithEnd);
+    const updatedMatches = await MatchService.getRecentMatches();
+    setRecentMatches(updatedMatches);
     setView('summary');
   };
 
@@ -168,8 +177,16 @@ const App: React.FC = () => {
             </div>
             <h1 className="text-xl font-bold italic tracking-wider">GullyScorer Pro</h1>
           </div>
+
+          {isSyncing && (
+            <div className="hidden sm:flex items-center gap-2 bg-black/20 px-3 py-1 rounded-full animate-pulse border border-white/10">
+              <i className="fas fa-cloud-upload-alt text-[10px]"></i>
+              <span className="text-[10px] font-black uppercase tracking-widest">Syncing to Cloud...</span>
+            </div>
+          )}
+
           <div className="flex items-center gap-4">
-            {isLoggedIn ? (
+            {isLoggedIn && (
               <div className="flex items-center gap-3">
                 <span className="hidden sm:inline text-xs font-bold uppercase tracking-widest text-indigo-200">
                   {userProfile?.name || 'Pro User'}
@@ -181,16 +198,6 @@ const App: React.FC = () => {
                   Logout
                 </button>
               </div>
-            ) : (
-              view !== 'login' && (
-                <button 
-                  onClick={() => setView('login')}
-                  className="bg-white/10 hover:bg-white/20 text-white text-sm font-bold px-4 py-2 rounded-lg transition border border-white/20 flex items-center gap-2"
-                >
-                  <i className="fas fa-user-circle"></i>
-                  Login
-                </button>
-              )
             )}
           </div>
         </div>

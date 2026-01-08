@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { Player } from '../types';
+import { MatchService } from '../services/matchService';
 
 interface PlayerStatsModalProps {
   player: Player;
@@ -8,18 +9,16 @@ interface PlayerStatsModalProps {
 }
 
 const PlayerStatsModal: React.FC<PlayerStatsModalProps> = ({ player, onClose }) => {
+  const career = MatchService.getPlayerCareer(player.name);
+  
   const strikeRate = player.ballsFaced > 0 
     ? ((player.runsScored / player.ballsFaced) * 100).toFixed(2) 
     : "0.00";
 
-  // Calculate Economy Rate
   const economyRate = player.ballsBowled > 0 
     ? (player.runsConceded / (player.ballsBowled / 6)).toFixed(2) 
     : "0.00";
 
-  /**
-   * Helper to format overs in gully style: 0.1 to 0.6, then 1.1 to 1.6, etc.
-   */
   const formatGullyOvers = (totalBalls: number) => {
     if (totalBalls === 0) return "0.0";
     const completedOvers = Math.floor((totalBalls - 1) / 6);
@@ -42,68 +41,61 @@ const PlayerStatsModal: React.FC<PlayerStatsModalProps> = ({ player, onClose }) 
           </button>
           <div className="flex items-center gap-4">
             <div className="w-20 h-20 bg-white rounded-2xl overflow-hidden shadow-lg border-2 border-white">
-              <img src={player.photo} className="w-full h-full object-cover" />
+              <img src={player.photo} className="w-full h-full object-cover" alt={player.name} />
             </div>
             <div>
               <h3 className="text-2xl font-black uppercase tracking-tight">{player.name}</h3>
-              <p className="text-indigo-200 text-sm font-medium">Player Profile & Stats</p>
+              <p className="text-indigo-200 text-sm font-medium">Player Profile & Career Stats</p>
             </div>
           </div>
         </div>
 
         <div className="p-6 space-y-6">
-          {/* Batting Stats */}
+          {/* Current Match Stats */}
           <div>
             <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-              <i className="fas fa-baseball-bat-ball text-indigo-500"></i> Batting Performance
+              <i className="fas fa-baseball-bat-ball text-indigo-500"></i> Current Match
             </h4>
             <div className="grid grid-cols-3 gap-3">
               <div className="bg-slate-50 p-3 rounded-2xl text-center border border-slate-100">
                 <p className="text-2xl font-black text-slate-800">{player.runsScored}</p>
                 <p className="text-[10px] font-bold text-slate-400 uppercase">Runs</p>
               </div>
-              <div className="bg-slate-50 p-3 rounded-2xl text-center border border-slate-100">
-                <p className="text-2xl font-black text-slate-800">{player.ballsFaced}</p>
-                <p className="text-[10px] font-bold text-slate-400 uppercase">Balls</p>
+              <div className="bg-rose-50 p-3 rounded-2xl text-center border border-rose-100">
+                <p className="text-2xl font-black text-rose-700">{player.wickets}</p>
+                <p className="text-[10px] font-bold text-rose-400 uppercase">Wkts</p>
               </div>
               <div className="bg-indigo-50 p-3 rounded-2xl text-center border border-indigo-100">
                 <p className="text-lg font-black text-indigo-700">{strikeRate}</p>
                 <p className="text-[10px] font-bold text-indigo-400 uppercase">S/R</p>
               </div>
-              <div className="bg-slate-50 p-3 rounded-2xl text-center border border-slate-100">
-                <p className="text-xl font-black text-slate-700">{player.fours}</p>
-                <p className="text-[10px] font-bold text-slate-400 uppercase">4s</p>
-              </div>
-              <div className="bg-slate-50 p-3 rounded-2xl text-center border border-slate-100">
-                <p className="text-xl font-black text-slate-700">{player.sixes}</p>
-                <p className="text-[10px] font-bold text-slate-400 uppercase">6s</p>
-              </div>
             </div>
           </div>
 
-          {/* Bowling Stats */}
-          <div className="pt-2">
-            <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-              <i className="fas fa-circle-nodes text-rose-500"></i> Bowling Performance
-            </h4>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="bg-rose-50 p-3 rounded-2xl text-center border border-rose-100">
-                <p className="text-2xl font-black text-rose-700">{player.wickets}</p>
-                <p className="text-[10px] font-bold text-rose-400 uppercase">Wkts</p>
-              </div>
-              <div className="bg-slate-50 p-3 rounded-2xl text-center border border-slate-100">
-                <p className="text-2xl font-black text-slate-800">{formatGullyOvers(player.ballsBowled)}</p>
-                <p className="text-[10px] font-bold text-slate-400 uppercase">Overs</p>
-              </div>
-              <div className="bg-slate-50 p-3 rounded-2xl text-center border border-slate-100">
-                <p className="text-2xl font-black text-slate-800">{player.runsConceded}</p>
-                <p className="text-[10px] font-bold text-slate-400 uppercase">Runs</p>
-              </div>
-              <div className="col-span-3 bg-slate-900 p-3 rounded-2xl flex justify-between items-center px-6">
-                <p className="text-slate-400 font-bold text-sm uppercase">Economy Rate</p>
-                <p className="text-white font-black text-xl">{economyRate}</p>
-              </div>
-            </div>
+          {/* Career Stats (Simulated Backend) */}
+          <div className="bg-slate-900 rounded-[32px] p-6 text-white relative overflow-hidden">
+             <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+                <i className="fas fa-chart-line text-[8rem]"></i>
+             </div>
+             <h4 className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-4">Gully Career Dashboard</h4>
+             <div className="grid grid-cols-2 gap-6 relative z-10">
+                <div>
+                   <p className="text-3xl font-black">{career.runs}</p>
+                   <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Total Career Runs</p>
+                </div>
+                <div>
+                   <p className="text-3xl font-black text-rose-500">{career.wickets}</p>
+                   <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Total Career Wickets</p>
+                </div>
+                <div>
+                   <p className="text-xl font-black text-indigo-300">{career.matches}</p>
+                   <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Matches Played</p>
+                </div>
+                <div>
+                   <p className="text-xl font-black text-green-400">{((career.runs / (career.balls || 1)) * 100).toFixed(1)}</p>
+                   <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Career Strike Rate</p>
+                </div>
+             </div>
           </div>
         </div>
 
@@ -112,7 +104,7 @@ const PlayerStatsModal: React.FC<PlayerStatsModalProps> = ({ player, onClose }) 
             onClick={onClose}
             className="w-full bg-white border-2 border-slate-200 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-100 transition"
           >
-            Close Summary
+            Back to Match
           </button>
         </div>
       </div>
