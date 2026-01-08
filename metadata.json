@@ -1,0 +1,7 @@
+{
+  "name": "Copy of GullyScorer Pro",
+  "description": "A professional-grade cricket score tracker for gully cricket, featuring ball-by-ball scoring, strike rotation, toss simulation, pitch prediction, and AI-powered Player of the Match selection.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
